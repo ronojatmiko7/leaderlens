@@ -41,13 +41,13 @@ const PrintStyles = () => (
 
 export default function App() {
   const [session, setSession] = useState(DEMO_MODE ? { user: { id: "demo-user", email: "demo@local" } } : null);
-  const [managerProfile, setManagerProfile] = useState(DEMO_MODE ? { full_name: "Rono Demo" } : null);
+  const [managerProfile, setManagerProfile] = useState(DEMO_MODE ? { full_name: "Rono" } : null);
   const [members, setMembers] = useState([]);
   const [demoPeople, setDemoPeople] = useState(DEMO_PEOPLE);
   const [loadingData, setLoadingData] = useState(false);
   const [flow, setFlowState] = useState(DEMO_MODE ? "app" : "loading");
   const flowRef = useRef(flow);
-  const [view, setView] = useState(() => parsePath(window.location.pathname));
+  const [view, setView] = useState(() => (DEMO_MODE ? { name: "home" } : parsePath(window.location.pathname)));
   const [form, setForm] = useState(null); // null | {} (new) | member (edit)
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState("");
@@ -67,7 +67,11 @@ export default function App() {
   const navigate = useCallback((next) => {
     setView(next);
     const path = pathFor(next);
-    if (window.location.pathname !== path) window.history.pushState(null, "", path);
+    try {
+      if (window.location.pathname !== path) window.history.pushState(null, "", path);
+    } catch {
+      // Sandboxed frames (e.g. an embedded preview) may refuse pushState; navigation still works in-app.
+    }
     window.scrollTo(0, 0);
   }, []);
 
@@ -329,6 +333,11 @@ export default function App() {
         </div>
       </header>
 
+      {DEMO_MODE && (
+        <div className="bg-navy px-4 py-2 text-center text-[13px] text-cream hide-on-print">
+          Mode coba: semua data hanya tersimpan sementara dan hilang saat halaman dimuat ulang.
+        </div>
+      )}
       <main className="mx-auto max-w-2xl px-4 pt-6">{screen}</main>
 
       {form && <PersonForm initial={form.id ? form : null} onSave={savePerson} onClose={() => setForm(null)} saving={saving} />}
