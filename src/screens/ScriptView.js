@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Pencil, Trash2, Copy, Printer, CircleCheck, ChevronDown, CalendarClock } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, Copy, Printer, CircleCheck, ChevronDown, CalendarClock, CalendarPlus } from "lucide-react";
 import { Button, Chip, Label, QuadrantTag, ScriptText, Sheet, Rating } from "../components/ui";
 import { getQuadrant, DISC } from "../content/meta";
 import { getScript, panggilan } from "../content/scripts";
 import { formatCheck, formatDate, isOverdue, toLocalInput, defaultNextCheck } from "../lib/format";
+import { buildEvent, addToCalendar } from "../lib/calendar";
 
 const BRANCHES = [
   { id: "diam", label: "Diam" },
@@ -21,6 +22,13 @@ export function waMessage(person, script) {
     return `${nama}, terima kasih untuk obrolan tadi. Yang kita sepakati: ${agreed}.${cek}`;
   }
   return `${nama}, terima kasih untuk obrolan tadi. ${script.sepakat}`;
+}
+
+function addCheckToCalendar(person) {
+  if (!person.nextCheckAt) return;
+  const last = person.history && person.history[person.history.length - 1];
+  const link = person.demo ? window.location.origin : `${window.location.origin}/orang/${encodeURIComponent(person.id)}`;
+  addToCalendar(buildEvent({ who: panggilan(person), at: person.nextCheckAt, agreement: last?.agreement, link }), `${person.id}-${person.nextCheckAt}`);
 }
 
 const Card = ({ label, children, tone }) => (
@@ -172,10 +180,19 @@ export default function ScriptView({ person, managerProfile, onBack, onEdit, onD
             <div className="mb-1 flex items-center gap-2 font-semibold text-ink">
               <CircleCheck className="h-5 w-5 text-[#2F5D50]" /> Tersimpan
             </div>
-            <p className="mb-3 text-[15px] text-muted">Kirim ringkasan kesepakatannya ke {panggilan(person)} supaya sama-sama ingat.</p>
-            <Button variant="primary" onClick={() => onCopy(waMessage(person, script))}>
-              <Copy className="h-4 w-4" /> Salin untuk WA
-            </Button>
+            <p className="mb-3 text-[15px] text-muted">
+              Kirim ringkasan kesepakatannya ke {panggilan(person)}, lalu pasang pengingat cek di kalender Anda.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => onCopy(waMessage(person, script))}>
+                <Copy className="h-4 w-4" /> Salin untuk WA
+              </Button>
+              {person.nextCheckAt && (
+                <Button variant="ghost" onClick={() => addCheckToCalendar(person)}>
+                  <CalendarPlus className="h-4 w-4" /> Tambah ke kalender
+                </Button>
+              )}
+            </div>
           </div>
         )}
 
@@ -187,8 +204,15 @@ export default function ScriptView({ person, managerProfile, onBack, onEdit, onD
             <span className="rounded-full bg-cream2 px-3 py-1 text-[13px] font-semibold text-ink">{disc.full}</span>
           </div>
           {person.nextCheckAt && (
-            <div className={`mt-3 flex items-center gap-2 text-[15px] ${isOverdue(person.nextCheckAt) ? "font-semibold text-gold-deep" : "text-muted"}`}>
-              <CalendarClock className="h-4 w-4" /> Cek lagi: {formatCheck(person.nextCheckAt)}
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className={`flex items-center gap-2 text-[15px] ${isOverdue(person.nextCheckAt) ? "font-semibold text-gold-deep" : "text-muted"}`}>
+                <CalendarClock className="h-4 w-4" /> Cek lagi: {formatCheck(person.nextCheckAt)}
+              </span>
+              {!isOverdue(person.nextCheckAt) && (
+                <button type="button" onClick={() => addCheckToCalendar(person)} className="flex items-center gap-1 text-[14px] font-medium text-gold-deep">
+                  <CalendarPlus className="h-4 w-4" /> Kalender
+                </button>
+              )}
             </div>
           )}
         </header>
